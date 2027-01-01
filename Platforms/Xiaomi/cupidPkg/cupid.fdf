@@ -35,6 +35,10 @@ READ_STATUS        = TRUE
 READ_LOCK_CAP      = TRUE
 READ_LOCK_STATUS   = TRUE
 
+  # DXE images retain their relocations and are loaded into allocated RAM.
+  # Direct embedding must not make GenFv treat them as execute-in-place.
+  FvForceRebase = FALSE
+
   !include Include/APRIORI.inc
   !include Include/DXE.inc
 
@@ -59,9 +63,9 @@ READ_LOCK_STATUS   = TRUE
 
   INF SiliciumPkg/Sec/Sec.inf
   FILE FV_IMAGE = 9E21FD93-9C72-4C15-8C4B-E77F1DB2D792 {
-    SECTION GUIDED EE4E5898-3914-4259-9D6E-DC7BD79403CF PROCESSING_REQUIRED = TRUE {
-      SECTION FV_IMAGE = FVMAIN
-    }
+    # Keep the inner FV directly readable during RAM bring-up. The compressed
+    # candidate reached SEC on hardware but failed in guided-section decoding.
+    SECTION FV_IMAGE = FVMAIN
   }
 
   !include SiliciumPkg/Rules.fdf.inc

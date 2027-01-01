@@ -4,7 +4,10 @@ Standalone Project Silicium UEFI bring-up for the standard Xiaomi 12 / SM8450.
 This target produces a **4 MiB raw FD payload**, `Mu-cupid.bin`. It is not an
 Android boot image or a complete operating-system port. An optional host-only
 packaging step produces an experimental Android boot image as described below.
-No phone boot has been tested. These outputs are not flash packages.
+A RAM boot of the earlier compressed candidate reached SEC on January 1, 2027
+but stopped at first-FV decompression. Version 0.2 embeds the inner firmware
+volume without compression; a successful full UEFI boot remains unverified.
+These outputs are not flash packages.
 
 ## Local build
 
@@ -104,7 +107,8 @@ bring-up. A read-only live FDT capture confirms the Cupid identity and the
 display reservation; it does not validate all firmware allocations. The display assumes
 an already initialized 1080 x 2400, 32-bit framebuffer; scanout address, stride
 and panel behavior need hardware validation. The inherited Waipio SEC code
-still changes GIC/SMMU state and has not been exercised on this phone.
+still changes GIC/SMMU state; the first hardware attempt progressed past
+platform initialization but did not reach DXE.
 
 The packaged image has core UEFI services, a framebuffer console, setup and
 boot menus. It has no validated board storage, USB or physical-input driver,

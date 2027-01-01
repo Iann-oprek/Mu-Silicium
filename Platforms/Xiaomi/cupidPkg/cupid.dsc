@@ -34,7 +34,7 @@
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2400
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
   gQcomPkgTokenSpaceGuid.PcdPlatformType|"LA"
-  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"cupid bring-up 0.1 (UNTESTED)"
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"cupid bring-up 0.2 (direct FV)"
 
 [LibraryClasses]
   MemoryMapLib|cupidPkg/Library/MemoryMapLib/MemoryMapLib.inf

@@ -130,8 +130,8 @@ def verify_container(image_path: Path, fd_path: Path, shim_path: Path) -> tuple[
 
     inspector = FirmwareInspector()
     inspector.volume(fd, "packaged-raw-fd")
-    require(len(inspector.volumes) == 2 and inspector.guided_sections == 1,
-            "expected the outer firmware volume and one LZMA inner volume")
+    require(len(inspector.volumes) == 2 and inspector.guided_sections == 0,
+            "expected the outer firmware volume and one uncompressed inner volume")
     names = {entry["name"] for entry in inspector.images}
     expected_names = {"Sec", "DxeCore", "PcdDxe", "ArmCpuDxe", "ArmGicDxe", "ArmTimerDxe",
                       "VariableRuntimeDxe", "SimpleFbDxe", "GraphicsConsoleDxe", "BdsDxe", "BootManagerMenuApp"}

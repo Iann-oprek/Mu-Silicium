@@ -208,7 +208,8 @@ def verify(image_path: Path, fd_path: Path) -> dict:
     require(image == generated_fd, "raw payload does not match the generated SILICIUM_UEFI.fd")
     inspector = FirmwareInspector()
     inspector.volume(image, "raw-fd")
-    require(len(inspector.volumes) == 2 and inspector.guided_sections == 1, "expected outer FV and one LZMA inner FV")
+    require(len(inspector.volumes) == 2 and inspector.guided_sections == 0,
+            "expected outer FV and one directly embedded, uncompressed inner FV")
     names = {entry["name"] for entry in inspector.images}
     expected = {"Sec", "DxeCore", "PcdDxe", "ArmCpuDxe", "ArmGicDxe", "ArmTimerDxe",
                 "VariableRuntimeDxe", "SimpleFbDxe", "GraphicsConsoleDxe", "BdsDxe", "BootManagerMenuApp"}
@@ -232,6 +233,7 @@ def verify(image_path: Path, fd_path: Path) -> dict:
                      "sha256": hashlib.sha256(image).hexdigest(),
                      "format": "raw UEFI FD", "matches_generated_fd": relative(fd_path)},
         "runtime_validated": False,
+        "inner_fv_encoding": "uncompressed EFI_SECTION_FIRMWARE_VOLUME_IMAGE",
         "limitations": [
             "Compilation and container checks do not validate hardware boot.",
             "Raw FD is not an Android boot image or a flash-ready firmware package.",
