@@ -2,8 +2,9 @@
 
 Standalone Project Silicium UEFI bring-up for the standard Xiaomi 12 / SM8450.
 This target produces a **4 MiB raw FD payload**, `Mu-cupid.bin`. It is not an
-Android boot image or a complete operating-system port. No phone boot has
-been tested. Do not treat this file as a flash-ready image.
+Android boot image or a complete operating-system port. An optional host-only
+packaging step produces an experimental Android boot image as described below.
+No phone boot has been tested. These outputs are not flash packages.
 
 ## Local build
 
@@ -42,6 +43,49 @@ the successful local build; the host LLVM versions differ.
 
 The Actions build uses the generated board-map C sources already in the
 repository. It does not download stock phone firmware.
+It also packages and verifies the boot image, including emulated shim tests,
+and uploads a separate `cupid-uefi-DEBUG-boot-*` artifact.
+
+## Experimental Android boot image
+
+After a raw build, package its FD without rebuilding UEFI:
+
+```sh
+cupid-port/.venv-build/bin/python cupid-port/package_boot.py
+cupid-port/.venv-build/bin/python -m pip install unicorn==2.1.4
+cupid-port/.venv-build/bin/python cupid-port/verify_boot_image.py \
+  --image Mu-cupid-boot.img --fd Mu-cupid.bin \
+  --shim cupid-port/artifacts/boot-image/BootShim.bin --emulate \
+  --output cupid-port/artifacts/boot-image/verification.json
+```
+
+Use `--fd PATH` to package a previously downloaded Actions raw FD. Output is
+`Mu-cupid-boot.img`, its `.sha256` file, and a packaging manifest under
+`cupid-port/artifacts/boot-image/`. Packaging needs Clang and LLVM objcopy, nm
+and readelf. It does not invoke ADB, fastboot, or any phone command.
+
+The image uses Android header v4 with 4096-byte pages, an uncompressed ARM64
+Image containing the Cupid shim and unchanged FD, and a valid empty gzip/newc
+ramdisk. It is unsigned, with no signature placeholder, and has zero Android
+OS-version metadata because the payload is standalone UEFI. These format and
+ARM64 placement choices match headers read from the connected Cupid; they do
+not prove that its bootloader accepts temporary boot.
+
+There is no appended DTB. The bootloader must provide its matching active
+`vendor_boot`/DTBO configuration. No local ROM DTB is selected arbitrarily or
+included in the package. The image is therefore not self-contained firmware.
+
+`bootshim_cupid.S` describes the complete shim plus FD in the ARM64 Image
+header. It relocates the FD to `0xA7000000`, handles overlapping payload ranges,
+and stops if the destination overlaps its executing code. It requires EL1 or
+EL2, MMU and D-cache disabled, and source data already clean to coherency.
+Emulation exercises the shim only; it does not emulate the board or UEFI.
+
+An unlocked bootloader is required for a custom temporary boot. No boot,
+flash, unlock or wipe operation is part of packaging or verification. The FD
+destination is used by Android as ramoops RAM, so running the payload can
+replace previous RAM crash logs. Bootloader handoff and actual image load
+placement still need hardware validation.
 
 ## Board data and limitations
 
@@ -56,7 +100,8 @@ python3 cupid-port/generate_maps.py --conservative-static-reservations --check
 ```
 
 Three dynamic reserved regions remain statically reserved in this first
-bring-up. No live device memory map has confirmed them. The display assumes
+bring-up. A read-only live FDT capture confirms the Cupid identity and the
+display reservation; it does not validate all firmware allocations. The display assumes
 an already initialized 1080 x 2400, 32-bit framebuffer; scanout address, stride
 and panel behavior need hardware validation. The inherited Waipio SEC code
 still changes GIC/SMMU state and has not been exercised on this phone.

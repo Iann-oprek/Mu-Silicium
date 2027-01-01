@@ -9,6 +9,9 @@ on:
       - 'Platforms/Xiaomi/cupidPkg/**'
       - 'Resources/Configs/cupid.toml'
       - 'cupid-port/verify_build.py'
+      - 'cupid-port/package_boot.py'
+      - 'cupid-port/verify_boot_image.py'
+      - 'cupid-port/bootshim_cupid.S'
       - 'pip-requirements.txt'
 
 permissions:
@@ -38,11 +41,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             build-essential python3-venv uuid-dev clang-18 lld-18 llvm-18
+          echo '/usr/lib/llvm-18/bin' >> "$GITHUB_PATH"
 
       - name: Prepare isolated Python environment
         run: |
           python3 -m venv cupid-port/.venv-build
           cupid-port/.venv-build/bin/python -m pip install -r pip-requirements.txt
+          cupid-port/.venv-build/bin/python -m pip install unicorn==2.1.4
           cupid-port/.venv-build/bin/python -m pip check
           echo "$GITHUB_WORKSPACE/cupid-port/.venv-build/bin" >> "$GITHUB_PATH"
 
@@ -63,7 +68,30 @@ jobs:
           retention-days: 14
           path: |
             Mu-cupid.bin
-            cupid-port/artifacts/
+            cupid-port/artifacts/verification.json
+            cupid-port/artifacts/SHA256SUMS
+
+      - name: Package experimental Android boot image
+        run: python cupid-port/package_boot.py
+
+      - name: Verify boot image and emulate relocation shim
+        run: |
+          python cupid-port/verify_boot_image.py \
+            --image Mu-cupid-boot.img --fd Mu-cupid.bin \
+            --shim cupid-port/artifacts/boot-image/BootShim.bin --emulate \
+            --output cupid-port/artifacts/boot-image/verification.json
+
+      - name: Upload experimental RAM boot candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cupid-uefi-DEBUG-boot-${{ github.run_number }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            Mu-cupid-boot.img
+            Mu-cupid-boot.img.sha256
+            cupid-port/artifacts/boot-image/packaging.json
+            cupid-port/artifacts/boot-image/verification.json
 
       - name: Upload build diagnostics
         if: always()
