@@ -12,6 +12,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import lzma
 from pathlib import Path
 import struct
 import sys
@@ -318,7 +319,7 @@ def main() -> int:
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(encoded, encoding="utf-8")
         print(encoded, end="")
-    except (OSError, ValueError, zlib.error) as error:
+    except (OSError, ValueError, struct.error, lzma.LZMAError, zlib.error) as error:
         print(f"Boot image verification failed: {error}", file=sys.stderr)
         return 1
     return 0
