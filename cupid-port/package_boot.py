@@ -17,7 +17,7 @@ import struct
 import subprocess
 import sys
 
-from verify_build import FirmwareInspector, require
+from verify_build import FirmwareInspector, require, require_diagnostics
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = 4096
@@ -66,7 +66,8 @@ def package(fd_path: Path, output: Path, directory: Path) -> dict:
     inspector = FirmwareInspector()
     inspector.volume(fd, "input-fd")
     require(len(inspector.volumes) == 2, "expected two firmware volumes")
-    require(len(inspector.images) == 27, "unexpected packaged AARCH64 image count")
+    require(len(inspector.images) == 28, "unexpected packaged AARCH64 image count")
+    require_diagnostics(inspector.images)
     source = ROOT / "cupid-port/bootshim_cupid.S"
     for tool in ("clang", "llvm-objcopy", "llvm-nm", "llvm-readelf"):
         require(shutil.which(tool) is not None, f"required tool not found: {tool}")

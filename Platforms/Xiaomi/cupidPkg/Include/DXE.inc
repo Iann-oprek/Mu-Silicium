@@ -24,3 +24,4 @@
   INF MdeModulePkg/Universal/SetupBrowserDxe/SetupBrowserDxe.inf
   INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
   INF MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
+  INF cupidPkg/Application/CupidDiagnostics/CupidDiagnostics.inf

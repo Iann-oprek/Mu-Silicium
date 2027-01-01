@@ -24,6 +24,7 @@ FD_SIZE = 0x400000
 AARCH64 = 0xAA64
 LZMA_GUID = "ee4e5898-3914-4259-9d6e-dc7bd79403cf"
 MAX_DECOMPRESSED = 32 * 1024 * 1024
+DIAGNOSTICS_GUID = "8d7f4fb7-a3d6-48b8-8e96-28db39c60be3"
 
 
 class VerificationError(ValueError):
@@ -190,9 +191,17 @@ class FirmwareInspector:
             if file_type != 0xF0:
                 images, name = self.sections(body, f"{label}/{guid}", depth + 1)
                 for image in images:
-                    image.update({"name": name or ("Sec" if file_type == 3 else guid), "file_guid": guid})
+                    image.update({"name": name or ("Sec" if file_type == 3 else guid),
+                                  "file_guid": guid, "ffs_type": file_type})
                     self.images.append(image)
             offset += size
+
+
+def require_diagnostics(images: list[dict]) -> None:
+    matches = [image for image in images if image["file_guid"] == DIAGNOSTICS_GUID]
+    require(len(matches) == 1, "expected exactly one Cupid diagnostics image at the launch GUID")
+    require(matches[0]["name"] == "CupidDiagnostics" and matches[0]["ffs_type"] == 9,
+            "Cupid diagnostics must be packaged as an EFI application")
 
 
 def git_output(*args: str) -> str:
@@ -214,6 +223,7 @@ def verify(image_path: Path, fd_path: Path) -> dict:
     expected = {"Sec", "DxeCore", "PcdDxe", "ArmCpuDxe", "ArmGicDxe", "ArmTimerDxe",
                 "VariableRuntimeDxe", "SimpleFbDxe", "GraphicsConsoleDxe", "BdsDxe", "BootManagerMenuApp"}
     require(expected <= names, f"missing required packaged images: {sorted(expected - names)}")
+    require_diagnostics(inspector.images)
     built_paths = sorted((fd_path.parent.parent / "AARCH64").glob("*.efi"))
     require(bool(built_paths), "no generated AARCH64 .efi images found beside the FD")
     for path in built_paths:

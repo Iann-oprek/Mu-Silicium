@@ -24,6 +24,7 @@
 [LibraryClasses]
   ArmLib
   DebugLib
+  DxeServicesLib
   MemoryAllocationLib
   MsBootOptionsLib
   UefiBootManagerLib

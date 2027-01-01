@@ -12,6 +12,7 @@ on:
       - 'cupid-port/package_boot.py'
       - 'cupid-port/verify_boot_image.py'
       - 'cupid-port/bootshim_cupid.S'
+      - 'cupid-port/tests/**'
       - 'pip-requirements.txt'
 
 permissions:
@@ -40,7 +41,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            build-essential python3-venv uuid-dev clang-18 lld-18 llvm-18
+            build-essential python3-venv uuid-dev clang-18 lld-18 llvm-18 libclang-rt-18-dev
           echo '/usr/lib/llvm-18/bin' >> "$GITHUB_PATH"
 
       - name: Prepare isolated Python environment
@@ -56,6 +57,9 @@ jobs:
           set -o pipefail
           mkdir -p cupid-port/logs
           python build_uefi.py -d cupid -r DEBUG 2>&1 | tee cupid-port/logs/build-debug.log
+
+      - name: Check EFI diagnostics error handling on host
+        run: python cupid-port/tests/run_host_tests.py
 
       - name: Verify firmware and record provenance
         run: python cupid-port/verify_build.py --output-dir cupid-port/artifacts

@@ -19,7 +19,7 @@ import sys
 import zlib
 
 sys.dont_write_bytecode = True
-from verify_build import FirmwareInspector, VerificationError
+from verify_build import FirmwareInspector, VerificationError, require_diagnostics
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = 4096
@@ -136,6 +136,7 @@ def verify_container(image_path: Path, fd_path: Path, shim_path: Path) -> tuple[
     expected_names = {"Sec", "DxeCore", "PcdDxe", "ArmCpuDxe", "ArmGicDxe", "ArmTimerDxe",
                       "VariableRuntimeDxe", "SimpleFbDxe", "GraphicsConsoleDxe", "BdsDxe", "BootManagerMenuApp"}
     require(expected_names <= names, f"required firmware images missing: {sorted(expected_names - names)}")
+    require_diagnostics(inspector.images)
     report = {
         "schema_version": 1,
         "verified_at_utc": datetime.now(timezone.utc).isoformat(),

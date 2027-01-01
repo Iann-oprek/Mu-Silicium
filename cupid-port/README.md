@@ -11,6 +11,48 @@ platform status message on the phone; menu interaction and OS boot remain
 unverified. The original compressed candidate's runtime failure is unresolved.
 These outputs are not flash packages.
 
+Version 0.3 adds `CupidDiagnostics`, an independent ARM64 EFI application
+embedded in the same uncompressed FV. BDS loads it automatically through its
+FV device path before the no-input wait. This candidate still needs a separate
+hardware test; the successful v0.2 observation does not validate v0.3.
+
+## EFI application and Windows preparation
+
+The new application needs neither buttons nor external media. On a successful
+launch it prints `PASS: independent EFI application entered`, followed by GOP
+mode, a memory-map snapshot, and input, Block I/O, filesystem, USB, ACPI and
+SMBIOS presence. BDS prints `Cupid diagnostics returned: Success` when it
+returns. `LoadImage: Success` alone does not establish application execution.
+These checks do not access storage contents, change variables or initialize
+new hardware. A present protocol does not establish functional hardware, and
+retrieving the memory map does not validate the board's memory reservations.
+
+The Windows preparation milestones are:
+
+| Milestone | Current evidence |
+| --- | --- |
+| SEC, DXE and BDS | v0.2 reached the platform status screen in a RAM boot |
+| Independent ARM64 EFI application | v0.3 adds automatic diagnostics; hardware result pending |
+| Input and boot media | No validated physical input, UFS or USB support in this image |
+| Windows platform description | No Cupid ACPI tables are installed |
+| Windows device support | No Cupid Windows driver package is included |
+| Windows/WinPE | Not tested; downloading an ISO does not satisfy the missing platform support |
+
+The official ISO source is Microsoft's
+[Windows 11 ARM64 download page](https://www.microsoft.com/en-us/software-download/windows11arm64).
+Keep downloaded installation media under ignored `cupid-port/inputs/windows/`.
+It is not embedded in this firmware or uploaded by the Actions workflow.
+
+The next media experiment should use a documented RAM-backed Block I/O device
+and the filesystem stack, then load a test EFI application from that media.
+WinPE remains a later hardware milestone. Existing Waipio ACPI is a reference,
+not a Cupid table set: its updater needs vendor ChipInfo, PlatformInfo and
+SMEM protocols, and its DSDT contains addresses that the updater must patch.
+
+Host diagnostics tests run with `python3 cupid-port/tests/run_host_tests.py`.
+They cover malformed/growing memory maps and physical-input filtering; they
+do not emulate a phone or establish that Windows can boot.
+
 ## Local build
 
 Upstream source: `Project-Silicium/Mu-Silicium`, commit

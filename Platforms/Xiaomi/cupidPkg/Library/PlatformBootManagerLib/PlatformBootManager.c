@@ -11,6 +11,7 @@
 
 #include <Library/ArmLib.h>
 #include <Library/DebugLib.h>
+#include <Library/DxeServicesLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/MsBootOptionsLib.h>
 #include <Library/PlatformBootManagerLib.h>
@@ -26,6 +27,44 @@
 #include <Protocol/SimpleTextInEx.h>
 
 #include <Configuration/BootDevices.h>
+
+// Must match CupidDiagnostics.inf. The application is loaded through its FV
+// device path so the normal UEFI image loading policy remains in effect.
+STATIC CONST EFI_GUID mCupidDiagnosticsFile = {
+  0x8d7f4fb7, 0xa3d6, 0x48b8, {0x8e, 0x96, 0x28, 0xdb, 0x39, 0xc6, 0x0b, 0xe3}
+};
+
+STATIC
+VOID
+RunDiagnostics (VOID)
+{
+  EFI_STATUS                Status;
+  EFI_DEVICE_PATH_PROTOCOL *DevicePath;
+  EFI_HANDLE                ImageHandle;
+
+  DevicePath  = NULL;
+  ImageHandle = NULL;
+  Status = GetFileDevicePathFromAnyFv (&mCupidDiagnosticsFile, EFI_SECTION_PE32, 0, &DevicePath);
+  if (EFI_ERROR (Status)) {
+    Print (L"Cupid diagnostics: FV lookup failed: %r\r\n", Status);
+    return;
+  }
+
+  Status = gBS->LoadImage (FALSE, gImageHandle, DevicePath, NULL, 0, &ImageHandle);
+  FreePool (DevicePath);
+  Print (L"Cupid diagnostics LoadImage: %r\r\n", Status);
+  if (EFI_ERROR (Status)) {
+    // LoadImage may return a handle for an image rejected by policy. Never
+    // start such an image; release it if one was created.
+    if (ImageHandle != NULL) {
+      gBS->UnloadImage (ImageHandle);
+    }
+    return;
+  }
+
+  Status = gBS->StartImage (ImageHandle, NULL, NULL);
+  Print (L"Cupid diagnostics returned: %r\r\n", Status);
+}
 
 STATIC
 VOID
@@ -132,6 +171,11 @@ PlatformBootManagerAfterConsole (VOID)
   }
 
   PrintBringUpStatus ();
+  // This read-only application needs no input or external media. Its entry
+  // and return test the EFI application path before a Windows loader is tried.
+  if (gST->ConOut != NULL) {
+    RunDiagnostics ();
+  }
   if ((gST->ConOut == NULL) || (gST->ConIn == NULL) || !HasInput) {
     WaitForInspection (L"No usable input/output console has been established.");
   }

@@ -34,7 +34,7 @@
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2400
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
   gQcomPkgTokenSpaceGuid.PcdPlatformType|"LA"
-  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"cupid bring-up 0.2 (direct FV)"
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"cupid bring-up 0.3 (EFI diagnostics)"
 
 [LibraryClasses]
   MemoryMapLib|cupidPkg/Library/MemoryMapLib/MemoryMapLib.inf
@@ -57,3 +57,4 @@
   ArmPkg/Drivers/ArmGicDxe/ArmGicDxe.inf
   ArmPkg/Drivers/TimerDxe/TimerDxe.inf
   MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+  cupidPkg/Application/CupidDiagnostics/CupidDiagnostics.inf
