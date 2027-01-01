@@ -6,7 +6,9 @@ Android boot image or a complete operating-system port. An optional host-only
 packaging step produces an experimental Android boot image as described below.
 A RAM boot of the earlier compressed candidate reached SEC on January 1, 2027
 but stopped at first-FV decompression. Version 0.2 embeds the inner firmware
-volume without compression; a successful full UEFI boot remains unverified.
+volume without compression. Its RAM boot reached driver loading and the BDS
+platform status message on the phone; menu interaction and OS boot remain
+unverified. The original compressed candidate's runtime failure is unresolved.
 These outputs are not flash packages.
 
 ## Local build
@@ -107,8 +109,8 @@ bring-up. A read-only live FDT capture confirms the Cupid identity and the
 display reservation; it does not validate all firmware allocations. The display assumes
 an already initialized 1080 x 2400, 32-bit framebuffer; scanout address, stride
 and panel behavior need hardware validation. The inherited Waipio SEC code
-still changes GIC/SMMU state; the first hardware attempt progressed past
-platform initialization but did not reach DXE.
+still changes GIC/SMMU state. The compressed hardware attempt did not reach
+DXE; the uncompressed version 0.2 reached the BDS platform status message.
 
 The packaged image has core UEFI services, a framebuffer console, setup and
 boot menus. It has no validated board storage, USB or physical-input driver,
