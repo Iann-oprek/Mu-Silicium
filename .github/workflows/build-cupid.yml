@@ -1,0 +1,83 @@
+name: Build Xiaomi 12 UEFI (experimental)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cupid-bringup]
+    paths:
+      - '.github/workflows/build-cupid.yml'
+      - 'Platforms/Xiaomi/cupidPkg/**'
+      - 'Resources/Configs/cupid.toml'
+      - 'cupid-port/verify_build.py'
+      - 'pip-requirements.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cupid-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI_BUILD: 'true'
+      CLANG_BIN: /usr/lib/llvm-18/bin/
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - name: Checkout pinned source and submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential python3-venv uuid-dev clang-18 lld-18 llvm-18
+
+      - name: Prepare isolated Python environment
+        run: |
+          python3 -m venv cupid-port/.venv-build
+          cupid-port/.venv-build/bin/python -m pip install -r pip-requirements.txt
+          cupid-port/.venv-build/bin/python -m pip check
+          echo "$GITHUB_WORKSPACE/cupid-port/.venv-build/bin" >> "$GITHUB_PATH"
+
+      - name: Build Cupid DEBUG raw firmware
+        run: |
+          set -o pipefail
+          mkdir -p cupid-port/logs
+          python build_uefi.py -d cupid -r DEBUG 2>&1 | tee cupid-port/logs/build-debug.log
+
+      - name: Verify firmware and record provenance
+        run: python cupid-port/verify_build.py --output-dir cupid-port/artifacts
+
+      - name: Upload experimental firmware
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cupid-uefi-DEBUG-raw-${{ github.run_number }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            Mu-cupid.bin
+            cupid-port/artifacts/
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cupid-uefi-DEBUG-logs-${{ github.run_number }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            cupid-port/logs/
+            Build/BUILDLOG_cupidPkg.txt
+            Build/UPDATE_LOG.txt
+            Build/SETUPLOG.txt
+            Build/cupidPkg/DEBUG_CLANGPDB/BUILD_REPORT*
+            Build/cupidPkg/DEBUG_CLANGPDB/BUILD_TOOLS_REPORT*
+            Build/cupidPkg/DEBUG_CLANGPDB/FV/*.map
+            Build/cupidPkg/DEBUG_CLANGPDB/FV/*.txt

@@ -1,0 +1,10 @@
+##
+# Xiaomi 12 experimental UEFI bring-up package.
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION = 0x00010005
+  PACKAGE_NAME      = cupidPkg
+  PACKAGE_GUID      = A42FB692-E492-4926-A3BE-B280BD7BA9C0
+  PACKAGE_VERSION   = 0.1
